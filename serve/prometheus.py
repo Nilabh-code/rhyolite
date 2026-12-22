@@ -77,9 +77,16 @@ class PromStats:
 
 
 def wants_prometheus(accept: str | None, query_format: str | None) -> bool:
-    """True when the request asks for Prometheus text format via ?format=prometheus or Accept header."""
-    if (query_format or "").lower() in ("prometheus", "prom", "openmetrics"):
+    """True when the request asks for Prometheus text format via ?format=prometheus or Accept header.
+
+    A wildcard Accept (such as "*/*", what curl and fetch send by default) gets Prometheus
+    text: /metrics is a metrics endpoint and usage readers parse the text. A request with
+    no Accept header, Accept: application/json, or ?format=json keeps the JSON document."""
+    qf = (query_format or "").lower()
+    if qf in ("prometheus", "prom", "openmetrics"):
         return True
+    if qf == "json":
+        return False
     if not accept:
         return False
     best_prom, best_json = -1.0, -1.0
@@ -101,6 +108,8 @@ def wants_prometheus(accept: str | None, query_format: str | None) -> bool:
             best_prom = max(best_prom, q)
         elif mime == "application/json":
             best_json = max(best_json, q)
+    if best_prom < 0 and best_json < 0:
+        return True
     return best_prom > 0 and best_prom >= best_json
 
 
@@ -198,6 +207,20 @@ def render_prometheus(entries: list[tuple[dict, dict]]) -> str:
         for reason, count in sorted(finished.items()):
             b.add("basalt_requests_finished_total", "counter", "Count of finished requests by finish reason.",
                   ml + [("finished_reason", reason)], count)
+
+        # ---- vLLM-compatible aliases: dashboards that speak the vLLM metric names
+        # (Omarchy Local AI and other usage readers) count tokens and speed from these.
+        # Same values as the basalt_* families above.
+        finished_total = sum(int(x or 0) for x in finished.values())
+        b.add("vllm:prompt_tokens_total", "counter", "Number of prefill tokens processed.", ml, prompt_tok)
+        b.add("vllm:generation_tokens_total", "counter", "Number of generation tokens processed.", ml, gen_tok)
+        b.add("vllm:request_success_total", "counter", "Count of finished requests.", ml, finished_total)
+        b.add("vllm:num_requests_running", "gauge", "Number of requests currently running.", ml, running)
+        b.add("vllm:cached_tokens_total", "counter", "Number of prefix cache hit tokens.", ml, reused_tok)
+        b.add("vllm:request_prefill_kv_computed_tokens_sum", "counter",
+              "Number of computed (uncached) prompt tokens.", ml, max(0, prompt_tok - reused_tok))
+        b.add("vllm:request_prefill_time_seconds_sum", "counter",
+              "Total time spent in prompt processing in seconds.", ml, float(totals.get("prompt_ms") or 0.0) / 1000.0)
 
         b.add("basalt_draft_tokens_total", "counter",
               "Total number of speculative draft tokens proposed.", ml, int(p.get("drafts_offered") or 0))

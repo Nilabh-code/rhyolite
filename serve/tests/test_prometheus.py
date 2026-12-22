@@ -72,9 +72,9 @@ class ContentNegotiation(unittest.TestCase):
         self.assertTrue(wants_prometheus(prom_accept, None))
         self.assertTrue(wants_prometheus("text/plain; version=0.0.4", None))
         self.assertTrue(wants_prometheus("text/plain", None))
-        # Browsers / stats page / JSON clients keep JSON
+        # No Accept header / JSON clients keep JSON; a wildcard Accept (curl, fetch) gets text
         self.assertFalse(wants_prometheus(None, None))
-        self.assertFalse(wants_prometheus("*/*", None))
+        self.assertTrue(wants_prometheus("*/*", None))
         self.assertFalse(wants_prometheus("application/json", None))
         self.assertFalse(wants_prometheus("application/json, text/plain;q=0.5", None))
 
