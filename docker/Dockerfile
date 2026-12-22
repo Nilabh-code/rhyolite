@@ -18,7 +18,7 @@ ARG CUDA_TAG=13.4.3
 ARG MODEL_FILE=models/Cyber-Frost-35B-MLfix-v3.1.basalt
 
 # ------------------------------------------------------------------ build stage
-FROM nvidia/cuda:${CUDA_TAG}-devel-ubuntu24.04 AS builder
+FROM docker.io/nvidia/cuda:${CUDA_TAG}-devel-ubuntu24.04 AS builder
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
@@ -33,7 +33,7 @@ RUN ./kit/build.sh --sampler protected \
     && .venv/bin/pip install --no-cache-dir -r requirements.txt
 
 # ----------------------------------------------------------------- final stage
-FROM nvidia/cuda:${CUDA_TAG}-runtime-ubuntu24.04
+FROM docker.io/nvidia/cuda:${CUDA_TAG}-runtime-ubuntu24.04
 
 ARG MODEL_FILE=models/Cyber-Frost-35B-MLfix-v3.1.basalt
 
