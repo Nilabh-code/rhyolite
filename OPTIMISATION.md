@@ -62,3 +62,20 @@ protected sampler, --ram-mode max (9.5 GiB resident), --pool-workers 9,
 
 Not covered: kernel-level work (out of scope), `--kv nvfp4`/`k8v4` quality trades,
 `--ple-io ram` (+11.2 GiB RAM), concurrent multi-request scaling.
+
+## Docker container test (model baked in)
+
+Image `rhyolite-cyberfrost:latest`, 37.9 GB: CUDA 13.4.3 runtime base + engine
+(`bin/rhyolite-protected`, built in the devel stage) + Python server/venv + the
+Cyber-Frost-35B pack. Built multi-stage on a 1 TB NVMe.
+
+| metric | container |
+|---|---:|
+| c1 decode median (warm, 6 samples) | **243.1 tok/s** (311.6/244.6/210.2/241.7/320.8/215.2) |
+| prefill, 2,809-token prompt | 3,155 tok/s |
+| TTFT short | 75 ms |
+| needle @131,338 tokens | 3/3, prefill 9,672 tok/s, decode 146 tok/s |
+| time to healthy | ~8 s |
+
+Container decode matches the host baseline (233 ± 10 tok/s) — no container overhead.
+Note: video input needs ffmpeg libs (not installed in the image); images on.
