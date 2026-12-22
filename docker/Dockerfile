@@ -35,6 +35,8 @@ RUN ./kit/build.sh --sampler protected \
 # ----------------------------------------------------------------- final stage
 FROM nvidia/cuda:${CUDA_TAG}-runtime-ubuntu24.04
 
+ARG MODEL_FILE=models/Cyber-Frost-35B-MLfix-v3.1.basalt
+
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         ca-certificates python3 util-linux \
