@@ -28,7 +28,14 @@ RUN apt-get update \
 WORKDIR /opt/rhyolite
 # Copy the source only — the model pack is copied in the final stage alone.
 COPY CMakeLists.txt requirements.txt LICENSE THIRD_PARTY_LICENSES /opt/rhyolite/
-COPY cmake include src serve tools kit data profiles /opt/rhyolite/
+COPY cmake /opt/rhyolite/cmake
+COPY include /opt/rhyolite/include
+COPY src /opt/rhyolite/src
+COPY serve /opt/rhyolite/serve
+COPY tools /opt/rhyolite/tools
+COPY kit /opt/rhyolite/kit
+COPY data /opt/rhyolite/data
+COPY profiles /opt/rhyolite/profiles
 
 RUN ./kit/build.sh --sampler protected \
     && python3 -m venv .venv \
